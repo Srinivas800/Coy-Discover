@@ -1,34 +1,137 @@
-# Coy – Discover tab
+# Coy: Discover Tab
 
-Swipe-based discovery built with Next.js (pages router + API routes). Data persists in `data/db.json` (auto-created).
+ **you never find out who liked you unless it is mutual.**
 
-## Run
+**Live demo:** https://coydiscover.netlify.app/
+
+----
+
+## Table of Contents
+
+1. [Features](#features)
+2. [Tech Stack](#tech-stack)
+3. [Getting Started](#getting-started)
+4. [Project Structure](#project-structure)
+5. [API Reference](#api-reference)
+6. [Privacy Design](#privacy-design)
+7. [How to Demo](#how-to-demo)
+
+---
+
+## Features
+
+* **Tab bar** with a blank **Home** tab, the **Discover** tab and a **Matches** tab.
+* **Swipe deck:** one profile card at a time. Swipe right to like and left to pass.
+  - Drag gestures on mobile (touch) and desktop (mouse).
+  - Buttons (✕ and ♥) and the ← / → arrow keys on desktop.
+  - Smooth fly-off animation, a tilting card, and LIKE / PASS stamps that fade in as you drag.
+* **No repeats:** a swiped profile never appears again, including after a reload.
+* **Empty state** when there are no profiles left, with a "Reset demo data" button.
+* **Matching:** a match happens only when both people have liked each other, and an **"It's a match!"** screen appears at that moment.
+* **Matches view** listing every mutual match, newest first.
+* **Persistence:** swipes and matches survive page reloads.
+* **32 seeded profiles** (name, age, photo, bio, city or college, interests). About 55% have already liked the logged-in user so matches happen during a demo.
+
+## Tech Stack
+
+| Layer | Choice |
+|---|---|
+| Frontend | React 18 with Next.js 14 (pages router), mobile-first CSS |
+| Backend | Next.js API routes (Node.js) |
+| Data | JSON file (`data/db.json`), created automatically on first run |
+| Auth | None. A single logged-in user is assumed, as the assignment allows |
+
+## Getting Started
+
+**Requirements:** Node.js 18.17 or newer.
+
 ```bash
+# 1. Clone the repo
+git clone https://github.com/<your-username>/coy-discover.git
+cd coy-discover
+
+# 2. Install dependencies
 npm install
-npm run dev   # http://localhost:3000
+
+# 3. Start the dev server
+npm run dev
 ```
 
-## What's here
-- 32 seeded profiles; ~55% have already liked the logged-in user (server-side `likesMe` flag).
-- **Home** tab is blank, **Discover** has the swipe deck, **Matches** lists mutual matches.
-- Drag a card (touch/mouse) or use ✕ / ♥ buttons (or ← / → keys). Past a threshold the card flies off; LIKE/PASS stamps fade in while dragging.
-- Empty state when the feed is exhausted (with a "Reset demo data" button).
+Open http://localhost:3000. On desktop, use your browser's device toolbar (F12) to see the mobile layout.
 
-## API
-| Method | Path | Notes |
-|---|---|---|
-| GET | `/api/feed` | Un-swiped profiles, `likesMe` stripped |
-| POST | `/api/swipe` | `{profileId, action: "like"|"pass"}` -> `{match, profile?}` |
-| GET | `/api/matches` | Mutual matches only |
-| POST | `/api/reset` | Demo helper |
+## Project Structure
 
-## Privacy (the core promise)
-- `likesMe` never leaves the server; `publicProfile()` strips it from every response.
-- `/api/swipe` returns profile data only when `match === true`.
-- Seed order is shuffled so feed order doesn't hint at who liked you.
-- Swipes are idempotent; a swiped profile is filtered out server-side and can't re-match.
+```
+coy-discover/
+├── lib/
+│   ├── seed.js          # 32 mock profiles (deterministic, shuffled)
+│   └── db.js            # JSON-file storage + publicProfile() privacy filter
+├── pages/
+│   ├── index.js         # Frontend: tabs, swipe deck, matches, match overlay
+│   ├── _app.js          # Loads global CSS
+│   └── api/
+│       ├── feed.js      # GET  /api/feed
+│       ├── swipe.js     # POST /api/swipe
+│       ├── matches.js   # GET  /api/matches
+│       └── reset.js     # POST /api/reset (demo helper)
+├── styles/globals.css   # All styling
+├── data/db.json         # Created at runtime (git-ignored)
+└── package.json
+```
 
-## Notes
-Uses a JSON file, so deploy somewhere with a writable filesystem (or swap `lib/db.js` for SQLite/Postgres).
-"# Coy-Discover" 
-"# Coy-Discover" 
+## API Reference
+
+### `GET /api/feed`
+Returns the profiles the user has not swiped on yet.
+
+```json
+[{ "id": 4, "name": "Kabir", "age": 28, "photo": "...", "bio": "...", "place": "IIT Hyderabad", "interests": ["Hiking", "Coffee", "Poetry"] }]
+```
+
+### `POST /api/swipe`
+Records a like or a pass and says whether it created a match.
+
+Request body:
+```json
+{ "profileId": 4, "action": "like" }
+```
+
+Response:
+```json
+{ "match": true, "profile": { "id": 4, "name": "Kabir", "...": "..." } }
+```
+
+| Case | Result |
+|---|---|
+| `like` and the profile already liked you | `match: true` and the profile is returned |
+| `like` and the profile has not liked you | `match: false`, nothing else is revealed |
+| `pass` | `match: false` |
+| Profile already swiped on | `{ "match": false, "alreadySwiped": true }` and nothing is recorded again |
+| Invalid action | `400` |
+| Unknown profile | `404` |
+
+### `GET /api/matches`
+Returns the user's mutual matches, newest first.
+
+### `POST /api/reset`
+Demo helper. Clears all swipes and matches and re-seeds the data.
+
+## Privacy Design
+
+The browser can only see what the server sends, so the secret is protected on the server:
+
+* The "has liked you" flag (`likesMe`) is **server-only**. `publicProfile()` removes it from every API response.
+* `/api/swipe` returns profile details **only** when the swipe creates a real mutual match.
+* The seed order is **shuffled**, so the feed order doesn't hint at who liked you.
+* Swipes are **idempotent**. A profile can't be swiped twice, so a match can't be probed or announced twice.
+
+## How to Demo
+
+1. Open the live link on your phone, or in a mobile-sized browser window.
+2. Swipe right on a few profiles until the **"It's a match!"** screen appears.
+3. Open the **Matches** tab to see your matches.
+4. Reload the page. Swiped profiles stay gone and matches are still listed.
+5. Swipe through every profile to see the **empty state**, then use **Reset demo data** to start over.
+
+* There are no automated tests yet.
+
