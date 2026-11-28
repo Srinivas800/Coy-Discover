@@ -4,7 +4,7 @@
 
 **Live demo:** https://coydiscover.netlify.app/
 
-----
+---
 
 ## Table of Contents
 
@@ -22,15 +22,17 @@
 
 * **Tab bar** with a blank **Home** tab, the **Discover** tab and a **Matches** tab.
 * **Swipe deck:** one profile card at a time. Swipe right to like and left to pass.
-  - Drag gestures on mobile (touch) and desktop (mouse).
-  - Buttons (✕ and ♥) and the ← / → arrow keys on desktop.
-  - Smooth fly-off animation, a tilting card, and LIKE / PASS stamps that fade in as you drag.
+  * Drag gestures on mobile (touch) and desktop (mouse).
+  * Buttons (✕ and ♥) and the ← / → arrow keys on desktop.
+  * Smooth fly-off animation, a tilting card, and LIKE / PASS stamps that fade in as you drag.
 * **No repeats:** a swiped profile never appears again, including after a reload.
 * **Empty state** when there are no profiles left, with a "Reset demo data" button.
 * **Matching:** a match happens only when both people have liked each other, and an **"It's a match!"** screen appears at that moment.
 * **Matches view** listing every mutual match, newest first.
 * **Persistence:** swipes and matches survive page reloads.
-* **32 seeded profiles** (name, age, photo, bio, city or college, interests). About 55% have already liked the logged-in user so matches happen during a demo.
+* **Reset button:** the **↻ Reset** button in the header restores all 32 original profiles and clears all matches, so the demo can be repeated.
+* **Separate data per browser:** each browser gets its own copy of the data, so one person's demo never affects another's.
+* **32 seeded profiles** (name, age, photo, bio, city or college, interests). About 55% have already liked the logged-in user, so matches happen during a demo.
 
 ## Tech Stack
 
@@ -38,8 +40,8 @@
 |---|---|
 | Frontend | React 18 with Next.js 14 (pages router), mobile-first CSS |
 | Backend | Next.js API routes (Node.js) |
-| Data | JSON file (`data/db.json`), created automatically on first run |
-| Auth | None. A single logged-in user is assumed, as the assignment allows |
+| Data | Netlify Blobs when deployed, JSON files in `data/` when run locally (created automatically) |
+| Auth | None. A single user per browser is assumed, as the assignment allows |
 
 ## Getting Started
 
@@ -47,8 +49,8 @@
 
 ```bash
 # 1. Clone the repo
-git clone https://github.com/<your-username>/coy-discover.git
-cd coy-discover
+git clone https://github.com/Srinivas800/Coy-Discover.git
+cd Coy-Discover
 
 # 2. Install dependencies
 npm install
@@ -62,12 +64,12 @@ Open http://localhost:3000. On desktop, use your browser's device toolbar (F12) 
 ## Project Structure
 
 ```
-coy-discover/
+Coy-Discover/
 ├── lib/
 │   ├── seed.js          # 32 mock profiles (deterministic, shuffled)
-│   └── db.js            # JSON-file storage + publicProfile() privacy filter
+│   └── db.js            # Storage (Netlify Blobs / local JSON) + publicProfile() privacy filter
 ├── pages/
-│   ├── index.js         # Frontend: tabs, swipe deck, matches, match overlay
+│   ├── index.js         # Frontend: tabs, swipe deck, matches, match overlay, reset
 │   ├── _app.js          # Loads global CSS
 │   └── api/
 │       ├── feed.js      # GET  /api/feed
@@ -75,11 +77,13 @@ coy-discover/
 │       ├── matches.js   # GET  /api/matches
 │       └── reset.js     # POST /api/reset (demo helper)
 ├── styles/globals.css   # All styling
-├── data/db.json         # Created at runtime (git-ignored)
+├── data/                # Created at runtime when run locally (git-ignored)
 └── package.json
 ```
 
 ## API Reference
+
+Each browser sends its own ID in the `x-user-id` header, so every request reads and writes that browser's own data.
 
 ### `GET /api/feed`
 Returns the profiles the user has not swiped on yet.
@@ -114,7 +118,7 @@ Response:
 Returns the user's mutual matches, newest first.
 
 ### `POST /api/reset`
-Demo helper. Clears all swipes and matches and re-seeds the data.
+Demo helper. Clears all swipes and matches for that browser and re-seeds the 32 profiles.
 
 ## Privacy Design
 
@@ -128,10 +132,8 @@ The browser can only see what the server sends, so the secret is protected on th
 ## How to Demo
 
 1. Open the live link on your phone, or in a mobile-sized browser window.
-2. Swipe right on a few profiles until the **"It's a match!"** screen appears.
-3. Open the **Matches** tab to see your matches.
-4. Reload the page. Swiped profiles stay gone and matches are still listed.
-5. Swipe through every profile to see the **empty state**, then use **Reset demo data** to start over.
-
-* There are no automated tests yet.
-
+2. Tap **↻ Reset** in the header to start with all 32 profiles.
+3. Swipe right on a few profiles until the **"It's a match!"** screen appears.
+4. Open the **Matches** tab to see your matches.
+5. Reload the page. Swiped profiles stay gone and matches are still listed.
+6. Swipe through every profile to see the **empty state**, or tap **↻ Reset** at any time to start over.
